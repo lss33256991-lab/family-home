@@ -1,0 +1,50 @@
+# main 브랜치에 코드가 올라오면 자동으로 빌드해서 Firebase에 배포해요.
+name: 자동 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: 알림 로직 테스트
+        run: npm test
+
+      - name: 설정 확인
+        id: cfg
+        run: |
+          PROJECT=$(grep '^VITE_FIREBASE_PROJECT_ID=' firebase.env | cut -d= -f2 | tr -d '[:space:]')
+          cp firebase.env .env
+          echo "project=$PROJECT" >> "$GITHUB_OUTPUT"
+          if [ -z "$PROJECT" ]; then echo "::warning::firebase.env 에 Firebase 설정이 아직 없어요. 데모 모드로 빌드만 해요."; fi
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then echo "::warning::FIREBASE_SERVICE_ACCOUNT 비밀값이 없어요. 배포는 건너뛰어요."; fi
+
+      - name: 빌드
+        run: npm run build
+
+      - name: Firebase에 배포 (사이트 + 보안 규칙)
+        if: env.FIREBASE_SERVICE_ACCOUNT != '' && steps.cfg.outputs.project != ''
+        run: |
+          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx -y firebase-tools@13 deploy --only hosting,firestore --project "${{ steps.cfg.outputs.project }}" --non-interactive
+          rm -f "$RUNNER_TEMP/sa.json"
+          echo "### ✅ 배포 완료: https://${{ steps.cfg.outputs.project }}.web.app" >> "$GITHUB_STEP_SUMMARY"
