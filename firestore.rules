@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// 우리집 보안 규칙: config/family 문서의 emails 목록에 있는 (이메일 인증된) 사람만 읽고 쓸 수 있어요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.get('email', '').lower(); }
+    function verified() { return request.auth.token.get('email_verified', false) == true; }
+    function familyPath() { return /databases/$(database)/documents/config/family; }
+    function isFamily() {
+      return signedIn() && verified() && exists(familyPath())
+        && myEmail() in get(familyPath()).data.emails;
+    }
+
+    match /config/family {
+      // 아직 가족 공간이 없으면(처음) 읽기 가능 → 만들기 화면 표시
+      allow get: if signedIn() && verified() && (resource == null || myEmail() in resource.data.emails);
+      // 처음 만드는 사람은 반드시 자기 이메일을 명단에 넣어야 함
+      allow create: if signedIn() && verified() && myEmail() in request.resource.data.emails;
+      // 가족만 수정 가능, 자기 자신을 명단에서 빼는 것은 불가
+      allow update: if isFamily() && myEmail() in request.resource.data.emails;
+      allow list, delete: if false;
+    }
+
+    match /{col}/{id} {
+      allow read, write: if col != 'config' && isFamily();
+    }
+  }
+}
