@@ -85,8 +85,8 @@ export default function Layout() {
         {!isChat && (
           <header className="pt-safe sticky top-0 z-30 bg-bg/85 backdrop-blur-md md:hidden">
             <div className="flex h-14 items-center justify-between px-4">
-              <Link to="/" className="flex items-center gap-2 text-lg font-extrabold">
-                <span className="text-2xl">🏡</span>
+              <Link to="/" className="flex items-center gap-2 text-[17px] font-bold tracking-tight">
+                <Home size={21} strokeWidth={2.2} className="text-ink" />
                 {family?.familyName ?? '우리집'}
               </Link>
               <div className="flex items-center gap-1">
@@ -118,18 +118,16 @@ export default function Layout() {
 
         {/* 모바일 하단 탭 */}
         {!isChat && (
-          <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-card/90 backdrop-blur-lg md:hidden">
-            <div className="mx-auto flex max-w-md justify-around px-2 pt-1.5">
+          <nav aria-label="메뉴" className="fixed inset-x-4 z-40 md:hidden" style={{ bottom: 'calc(14px + env(safe-area-inset-bottom))' }}>
+            <div className="mx-auto flex h-16 max-w-md items-center justify-around rounded-full bg-card/95 px-2 shadow-[0_8px_28px_rgb(0_0_0/0.12)] ring-1 ring-line/60 backdrop-blur-lg">
               {NAV.filter((n) => !n.desktopOnly).map((n) => (
-                <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex w-16 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-semibold transition', isActive ? 'text-brand' : 'text-sub')}>
+                <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} className="grid h-12 w-14 place-items-center">
                   {({ isActive }) => (
-                    <>
-                      <span className={cx('relative grid h-8 w-12 place-items-center rounded-full transition', isActive && 'bg-brand/10')}>
-                        <n.icon size={22} strokeWidth={isActive ? 2.4 : 2} />
-                        <Badge n={badgeFor(n.to)} />
-                      </span>
-                      {n.short ?? n.label}
-                    </>
+                    <span className={cx('relative flex h-11 w-[52px] flex-col items-center justify-center gap-px rounded-full transition', isActive ? 'bg-ink text-bg' : 'text-sub')}>
+                      <n.icon size={21} strokeWidth={isActive ? 2.3 : 1.9} />
+                      <span className={cx('text-[10px] font-semibold leading-none', isActive && 'sr-only')}>{n.short ?? n.label}</span>
+                      <Badge n={badgeFor(n.to)} />
+                    </span>
                   )}
                 </NavLink>
               ))}

@@ -12,7 +12,7 @@ function useTheme() {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14141A' : '#FF8A5B');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14141A' : '#F5F4F1');
     try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch { /* noop */ }
   }, [dark]);
   return [dark, setDark] as const;
