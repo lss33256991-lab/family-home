@@ -27,7 +27,8 @@ export default function Routines() {
   const [who, setWho] = useState<Who>('son');
   const [weekStart, setWeekStart] = useState(() => routineWeekStart());
   const desktop = useIsDesktop();
-  const [view, setView] = useState<'day' | 'grid'>('day');
+  // PC는 한 주 표, 휴대폰은 하루씩으로 시작 (둘 다 바꿀 수 있음)
+  const [view, setView] = useState<'day' | 'grid'>(() => (matchMedia('(min-width: 768px)').matches ? 'grid' : 'day'));
   const [day, setDay] = useState(() => (new Date().getDay() === 0 ? ymd(routineWeekStart()) : todayYmd()));
   const [detail, setDetail] = useState<{ id: string; date: string } | null>(null);
   const [edit, setEdit] = useState<Routine | null | 'new'>(null);
@@ -49,7 +50,7 @@ export default function Routines() {
     return routinesOn([r], detail.date, { includeCancelled: true })[0] ?? null;
   }, [detail, all]);
 
-  const showGrid = desktop || view === 'grid';
+  const showGrid = view === 'grid';
   const weekLabel = `${fmtDot(dates[0])} ~ ${fmtDot(dates[6])}`;
 
   return (
@@ -90,7 +91,7 @@ export default function Routines() {
             <button className="btn-soft ml-1 px-3 py-1.5 text-sm" onClick={() => setWeekStart(routineWeekStart())}>이번 주</button>
           )}
         </div>
-        {!desktop && <Segmented value={view} onChange={setView} options={[{ value: 'day', label: '하루씩' }, { value: 'grid', label: '한 주 표' }]} />}
+        {<Segmented value={view} onChange={setView} options={[{ value: 'day', label: '하루씩' }, { value: 'grid', label: '한 주 표' }]} />}
       </div>
 
       {/* 이번 주 변경 알림 */}
@@ -115,7 +116,9 @@ export default function Routines() {
       ) : showGrid ? (
         <WeekGrid dates={dates} byDay={byDay} compact={!desktop} onPick={(i) => setDetail({ id: i.routine.id, date: i.date })} showMember={who === 'all'} />
       ) : (
-        <DayView dates={dates} day={day} setDay={setDay} byDay={byDay} onPick={(i) => setDetail({ id: i.routine.id, date: i.date })} showMember={who === 'all'} />
+        <div className="max-w-3xl">
+          <DayView dates={dates} day={day} setDay={setDay} byDay={byDay} onPick={(i) => setDetail({ id: i.routine.id, date: i.date })} showMember={who === 'all'} />
+        </div>
       )}
 
       {/* 루틴 목록 */}
